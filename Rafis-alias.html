@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="אליאס"/>
+<meta name="theme-color" content="#0A0D14"/>
+<title>אליאס – משחק קבוצות</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --brand:#4B6BFF;--brand-light:#7B93FF;
+    --success:#22c55e;--skip:#f97316;--danger:#ef4444;
+    --bg:#0A0D14;--card:#131720;--card2:#1C2130;
+    --text:#E8ECF4;--muted:#6B7A99;
+    --danger-turn:#7C1F1F;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:'Rubik',sans-serif;
+       min-height:100dvh;overflow-x:hidden;user-select:none;}
+  .screen{display:none;flex-direction:column;min-height:100dvh;padding:1.1rem 1.1rem 1.4rem;}
+  .screen.active{display:flex;}
+  body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(75,107,255,.04) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(75,107,255,.04) 1px,transparent 1px);
+    background-size:32px 32px;}
+  .screen>*{position:relative;z-index:1;}
+
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:1.1rem;padding:1.1rem 1rem;}
+  input[type="text"]{background:var(--card2);border:1.5px solid rgba(255,255,255,.09);
+    border-radius:.7rem;color:var(--text);font-family:'Rubik',sans-serif;font-size:.95rem;
+    padding:.55rem .9rem;width:100%;outline:none;transition:border-color .2s;}
+  input[type="text"]:focus{border-color:var(--brand-light);}
+  input[type="text"]::placeholder{color:var(--muted);}
+
+  .toggle-wrap{display:flex;align-items:center;gap:.75rem;cursor:pointer;}
+  .toggle{position:relative;width:2.8rem;height:1.55rem;flex-shrink:0;}
+  .toggle input{opacity:0;width:0;height:0;position:absolute;}
+  .slider{position:absolute;inset:0;background:var(--card2);
+    border:1.5px solid rgba(255,255,255,.12);border-radius:999px;cursor:pointer;transition:background .25s;}
+  .slider::before{content:'';position:absolute;width:1.1rem;height:1.1rem;border-radius:50%;
+    background:var(--muted);top:50%;left:.18rem;transform:translateY(-50%);
+    transition:transform .25s,background .25s;}
+  .toggle input:checked+.slider{background:var(--brand);border-color:var(--brand);}
+  .toggle input:checked+.slider::before{transform:translateY(-50%) translateX(1.25rem);background:#fff;}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:.4rem;
+    border-radius:.8rem;padding:.8rem 1rem;font-family:'Rubik',sans-serif;
+    font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .1s,opacity .12s;
+    border:none;outline:none;width:100%;}
+  .btn:active{transform:scale(.95);opacity:.88;}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand-light));
+    color:#fff;box-shadow:0 4px 18px rgba(75,107,255,.4);}
+  .btn-success{background:linear-gradient(135deg,#15803d,#22c55e);
+    color:#fff;box-shadow:0 4px 14px rgba(34,197,94,.32);font-size:1.1rem;padding:1rem;}
+  .btn-skip{background:linear-gradient(135deg,#c2410c,#f97316);
+    color:#fff;box-shadow:0 4px 14px rgba(249,115,22,.28);font-size:1.1rem;padding:1rem;}
+  .btn-ghost{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid rgba(255,255,255,.08);}
+  .btn-action-disabled{opacity:.25;pointer-events:none;}
+
+  /* Dangerous turn button */
+  .btn-danger-turn{
+    background:transparent;border:1.5px solid rgba(239,68,68,.4);
+    color:#f87171;font-size:.78rem;padding:.4rem .7rem;border-radius:.65rem;
+    width:auto;font-weight:700;cursor:pointer;transition:all .2s;
+  }
+  .btn-danger-turn.active{
+    background:rgba(239,68,68,.18);border-color:#ef4444;color:#fca5a5;
+    box-shadow:0 0 12px rgba(239,68,68,.3);
+  }
+
+  /* Colored correct buttons (dangerous turn) */
+  .btn-team-correct{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    gap:.3rem;border-radius:.75rem;padding:.75rem .5rem;
+    font-family:'Rubik',sans-serif;font-size:.85rem;font-weight:700;
+    cursor:pointer;border:none;outline:none;
+    transition:transform .1s,opacity .12s;
+  }
+  .btn-team-correct:active{transform:scale(.94);opacity:.88;}
+
+  .team-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.55rem;}
+  .tab-btn{flex:1;padding:.48rem;border-radius:.55rem;font-weight:700;font-size:.88rem;
+    cursor:pointer;border:none;background:transparent;color:var(--muted);
+    transition:background .18s,color .18s;}
+  .tab-btn.active{background:var(--brand);color:#fff;}
+  .pill{display:inline-flex;align-items:center;gap:.3rem;
+    background:rgba(75,107,255,.14);border:1px solid rgba(75,107,255,.3);
+    border-radius:999px;padding:.2rem .65rem;font-size:.7rem;font-weight:700;
+    color:var(--brand-light);text-transform:uppercase;letter-spacing:.06em;}
+  .pill.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5;}
+
+  .score-bar{display:flex;justify-content:space-around;align-items:center;
+    background:var(--card);border-radius:.9rem;padding:.55rem .9rem;
+    border:1px solid rgba(255,255,255,.06);}
+  .score-item{text-align:center;}
+  .score-val{font-size:1.35rem;font-weight:900;}
+  .score-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+  .score-div{width:1px;height:1.8rem;background:rgba(255,255,255,.09);}
+  .team-chip{display:flex;align-items:center;gap:.4rem;border-radius:.55rem;padding:.28rem .6rem;font-size:.8rem;font-weight:700;}
+
+  #timerCard{touch-action:none;}
+  #wordCard{background:var(--card2);border:1.5px solid rgba(255,255,255,.07);
+    border-radius:1.3rem;text-align:center;padding:1.4rem 1rem;}
+  #wordCard.flash{animation:wflash .2s ease;}
+  #wordCard.timeup-glow{border-color:rgba(239,68,68,.4);box-shadow:0 0 20px rgba(239,68,68,.15);}
+  #wordCard.danger-glow{border-color:rgba(239,68,68,.35);box-shadow:0 0 14px rgba(239,68,68,.12);}
+  @keyframes wflash{0%{transform:scale(1);opacity:1;}40%{transform:scale(.93);opacity:.55;}100%{transform:scale(1);opacity:1;}}
+  #wordText{font-size:2rem;font-weight:900;letter-spacing:-.01em;}
+  #wordSub{font-size:.78rem;color:var(--muted);margin-top:.25rem;}
+
+  #timeupBanner{display:none;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);
+    border-radius:.7rem;padding:.45rem .9rem;text-align:center;font-size:.82rem;font-weight:700;color:#f87171;}
+
+  .word-result{display:flex;align-items:center;justify-content:space-between;
+    padding:.5rem .8rem;border-radius:.6rem;margin-bottom:.38rem;font-weight:600;font-size:.9rem;}
+  .word-result.correct{background:rgba(34,197,94,.15);color:#4ade80;}
+  .word-result.skipped{background:rgba(249,115,22,.15);color:#fb923c;}
+
+  .sboard-row{display:flex;align-items:center;justify-content:space-between;
+    padding:.55rem .8rem;border-radius:.6rem;background:var(--card2);margin-bottom:.35rem;}
+  .scroll-area{overflow-y:auto;flex:1;padding-bottom:.3rem;}
+  .scroll-area::-webkit-scrollbar{width:3px;}
+  .scroll-area::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px;}
+
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}
+    40%{transform:translateX(7px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+  .shake{animation:shake .45s ease;}
+  @keyframes pulse-glow{0%,100%{box-shadow:0 4px 14px rgba(34,197,94,.32);}50%{box-shadow:0 4px 28px rgba(34,197,94,.65);}}
+  .pulse-success{animation:pulse-glow 1.2s ease infinite;}
+  @keyframes pulse-glow-skip{0%,100%{box-shadow:0 4px 14px rgba(249,115,22,.28);}50%{box-shadow:0 4px 28px rgba(249,115,22,.55);}}
+  .pulse-skip{animation:pulse-glow-skip 1.2s ease infinite;}
+
+  #orientToast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);
+    background:#1C2130;border:1px solid rgba(255,255,255,.12);border-radius:.8rem;
+    padding:.6rem 1.1rem;font-size:.82rem;color:var(--text);z-index:999;
+    white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .3s;pointer-events:none;}
+  #orientToast.show{opacity:1;}
+
+  #qrModal{display:none;position:fixed;inset:0;z-index:998;background:rgba(0,0,0,.7);align-items:center;justify-content:center;}
+  #qrModal.show{display:flex;}
+  #qrBox{background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:1.2rem;padding:1.5rem;text-align:center;max-width:280px;width:90%;}
+
+  /* Drag-to-reorder team rows */
+  .team-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.45rem;
+    padding:.25rem .3rem;border-radius:.6rem;transition:background .15s;cursor:default;}
+  .team-row.drag-over{background:rgba(75,107,255,.15);outline:1px dashed rgba(75,107,255,.5);}
+  .team-row.dragging{opacity:.35;}
+  .drag-handle{cursor:grab;color:var(--muted);font-size:1rem;flex-shrink:0;padding:0 .1rem;line-height:1;}
+  .drag-handle:active{cursor:grabbing;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ WORD BANK — 800 items ═══════════ -->
+<script>
+const WORD_BANK = [
+  // אנשים ומקצועות
+  "רופא","מורה","טבח","עורך דין","כבאי","שוטר","חייל","אחות","אדריכל","טייס",
+  "שחקן","זמר","צייר","עיתונאי","מנהל","נהג","חקלאי","דייג","גנן","חשמלאי",
+  "פסיכולוג","וטרינר","רב","שגריר","ראש ממשלה","נשיא","שופט","קצין","בלש","מדען",
+  "פילוסוף","היסטוריון","כלכלן","סוציולוג","אנתרופולוג","כימאי","פיזיקאי","ביולוג","גיאוגרף","אסטרונום",
+  "ספורטאי","מאמן","שופט כדורגל","קומיקאי","במאי","מפיק","עורך","מלחין","מנצח","כוריאוגרף",
+  "פוליטיקאי","דיפלומט","שר","ח\"כ","ראש עיר","אחראי","מפקד","קצין משטרה","חוקר","מרגל",
+  // בית וחפצים
+  "מחשב","טלפון","מקרר","תנור","מכשיר כביסה","טלוויזיה","מיטה","כיסא","שולחן","ארון",
+  "מנורה","שעון","מראה","מצלמה","מטרייה","מפתח","ארנק","תיק","כוס","צלחת",
+  "סיר","מחבת","פטיש","מברג","מקדחה","סולם","שואב אבק","מאוורר","מזגן","דוד שמש",
+  "כרית","שמיכה","וילון","שטיח","מדף","ספה","כורסא","עציץ","תמונה","פסל",
+  "מקלדת","עכבר מחשב","אוזניות","רמקול","מטען","כבל","שלט רחוק","שעון מעורר","מדחום","מאזניים",
+  // טבע ומזג אוויר
+  "שמש","ירח","כוכב","ענן","גשם","שלג","סופה","ברק","קשת","רוח",
+  "הר","ים","נהר","אגם","יער","מדבר","מערה","אי","מפל","ביצה",
+  "געשון","רעידת אדמה","צונאמי","הוריקן","טורנדו","ברד","ערפל","טל","קרח","שריפה",
+  "חוף","מצוק","עמק","מישור","רמה","גבעה","פסגה","תהום","שונית","אוקיאנוס",
+  "עונות השנה","קיץ","חורף","אביב","סתיו","שעות היום","שחר","שקיעה","חצות","צהריים",
+  // בעלי חיים
+  "אריה","פיל","ג'ירפה","סוס","חמור","פרה","כלב","חתול","ארנב","עכבר",
+  "נשר","תוכי","פינגווין","דולפין","כריש","תנין","נחש","צב","צפרדע","עקרב",
+  "פנדה","קוקייה","זאב","שועל","דוב","קנגורו","זברה","ראם","לוויתן","כרישן",
+  "יונה","תרנגול","ברווז","אווז","הודו","פסיון","קוקטייל","ינשוף","עטלף","דורבן",
+  "תנשמת","חמוס","נמייה","בבון","שימפנזה","גורילה","אורנגאוטן","למור","ג'קל","היינה",
+  "זחל","פרפר","דבורה","נמלה","ציפור","גמל","ליאמה","אלפקה","בופלו","ביזון",
+  // אוכל ושתייה
+  "תפוח","בננה","ענב","תות","אבטיח","לימון","תפוז","מנגו","אננס","אגס",
+  "פיצה","המבורגר","סושי","פסטה","סלט","מרק","עוגה","גלידה","שוקולד","קפה",
+  "שווארמה","פלאפל","חומוס","בורקס","קרואסון","וואפל","שניצל","סטייק","לחמנייה","קינוח",
+  "סביח","לחמג'ון","מנסף","כבאב","שיפודים","גריל","ברביקיו","פסטה","ריזוטו","פאייה",
+  "לאטה","קפוצ'ינו","אספרסו","תה","מיץ","שייק","קוקטייל","לימונדה","מים מינרל","שמפניה",
+  "גבינה","יוגורט","חלב","חמאה","שמנת","ביצה","דבש","ריבה","טחינה","פסטו",
+  "קינמון","פפריקה","כורכום","זעתר","שום","בצל","פלפל","מלח","סוכר","חומץ",
+  // ספורט ופנאי
+  "כדורגל","כדורסל","שחייה","ריצה","אופניים","טניס","גלישה","טיפוס","חץ וקשת","רוגבי",
+  "כינור","גיטרה","פסנתר","תוף","חצוצרה","ריקוד","שירה","ציור","בישול","גינון",
+  "יוגה","פילאטיס","קרוספיט","ריצת מרתון","טריאתלון","אגרוף","ג'ודו","קראטה","צייד","דיג",
+  "גולף","פולו","סקי","סנובורד","סקי מים","גלישת רוח","צלילה","קאנו","קיאק","חתירה",
+  "שחמט","שש בש","קלפים","פאזל","לגו","מונופול","סקרבל","ריצת שטח","ספורט אתגרי","פרקור",
+  // תחבורה
+  "מכונית","אוטובוס","רכבת","מטוס","ספינה","אופנוע","מונית","טרקטור","מסוק","אופניים",
+  "כביש","גשר","תחנה","שדה תעופה","נמל","מנהרה","תמרור","מדרכה","חניון","כיכר",
+  "רכבת תחתית","אוטובוס מהיר","רכבל","ספינת קיטור","יאכטה","סירת מנוע","גלשן","קורקינט","כיסא גלגלים","עגלת תינוק",
+  "תחנת דלק","גשר תלייה","מחלף","סביבון","רמזור","פס להולכי רגל","נתיב אופניים","כביש מהיר","כביש חוצה","דרך עפר",
+  // מקומות
+  "בית ספר","בית חולים","מסעדה","קניון","פארק","גן חיות","מוזיאון","ספרייה","בנק","מלון",
+  "כנסייה","מסגד","בית כנסת","ארמון","מגדל","מחסן","מרפאה","גלריה","אצטדיון","קולנוע",
+  "אוניברסיטה","מכללה","גן ילדים","בית양בית","בית אבות","כלא","בית משפט","עירייה","משרד ממשלתי","שגרירות",
+  "שוק","קיוסק","מרכול","תחנת אוטובוס","תחנת רכבת","נמל תעופה","תחנת משטרה","תחנת כיבוי","בית מלאכה","מפעל",
+  "חוף ים","גן ציבורי","מגרש משחקים","מגרש ספורט","בריכת שחייה","חדר כושר","מסלול ריצה","מגרש גולף","מגרש טניס","גן בוטני",
+  // רגשות ומצבים נפשיים
+  "שמחה","עצב","כעס","פחד","הפתעה","אהבה","שנאה","קנאה","גאווה","בושה",
+  "אכזבה","תקווה","געגוע","בלבול","שלווה","דאגה","שעמום","סקרנות","הכרת תודה","ייאוש",
+  "עצבנות","חרדה","דיכאון","אופוריה","נוסטלגיה","מלנכוליה","אדישות","התלהבות","ביישנות","חוצפה",
+  // מושגים מופשטים
+  "חירות","שלום","צדק","כוח","אמת","שקר","חוק","דמוקרטיה","מהפכה","מסורת",
+  "זמן","מרחב","אינסוף","גורל","מקרה","בחירה","אחריות","מחויבות","נאמנות","בגידה",
+  "יצירתיות","דמיון","חדשנות","ביורוקרטיה","שחיתות","שוויון","גזענות","פמיניזם","לאומיות","גלובליזציה",
+  // צמדי מילים — ישראל
+  "רכבת ישראל","חלום בהקיץ","משרד הביטחון","טיול שנתי","מגדל בבל","יום העצמאות",
+  "בר מצווה","ראש השנה","יום כיפור","חג הפסח","שיר ערש","לחם אחידה","כביש חוצה ישראל",
+  "ים המלח","הכותל המערבי","מדבר הנגב","הר הצופים","נמל תל אביב","שוק הכרמל","גן לאומי",
+  "בית לחם","עיר עתיקה","חצר פנימית","בית קפה","מרכז קניות","בית משפט","בית עלמין","בית ספר תיכון",
+  "גלגל המזלות","לוח שנה","שעון חול","מגדלור","עמוד שדרה","קו אופק","נקודת מפנה","ראש פינה",
+  "תל אביב","ירושלים","חיפה","באר שבע","אילת","נצרת","טבריה","צפת","רמת גן","פתח תקווה",
+  "כנרת","ים סוף","הגליל","הנגב","השרון","שפלה","עמק יזרעאל","רמת הגולן","הערבה","הכרמל",
+  // צמדי מילים — כלליים
+  "כדור הארץ","מערכת שמש","גלקסיה","חור שחור","כוכב לכת","לוויין מלאכותי","תחנת חלל","אסטרואיד","מטאור","שביט",
+  "מגדל אייפל","פסל החירות","חומת סין","פירמידות מצרים","קולוסאום","מקדש אתונה","בריג' סן פרנסיסקו","מגדל אייפל","טאג' מאהל","מפלי ניאגרה",
+  "מלחמת העולם","מהפכה צרפתית","נחיתה על הירח","קיר ברלין","מלחמה קרה","פצצת אטום","גילוי אמריקה","מגפת קורונה","נפילת הבסטיליה","פרויקט מנהטן",
+  // שמות תואר — אופי ותיאור
+  "קייצי","ספרטני","מגוחך","ענקי","זעיר","מלכותי","פרימיטיבי","מודרני","קלאסי","אקזוטי",
+  "מסתורי","דרמטי","סרקסטי","נוסטלגי","אירוני","אימתני","מרגש","מביך","מרענן","מדהים",
+  "אגדי","פיוטי","מינימליסטי","כאוטי","הרמוני","ספונטני","שיטתי","כפייתי","מרוחק","חייכני",
+  "גאוותני","צנוע","נלהב","אדיש","שאפתני","פסימי","אופטימי","ביקורתי","קנאי","נדיב",
+  "חמקמק","מהורהר","נמרץ","עצלן","פרנואידי","ספקן","תמים","ציני","רומנטי","פרגמטי",
+  "חיוני","כריזמטי","אינטרוברט","אקסטרוברט","אמפתי","נרקיסיסט","אלטרואיסט","פרפקציוניסט","אימפולסיבי","מחושב",
+  // שמות תואר — תיאור חזותי ופיזי
+  "ענק","קטן","שמן","רזה","גבוה","נמוך","חלק","מחורץ","מבריק","עמום",
+  "שקוף","אטום","צבעוני","חד-גוני","מנוקד","מפוספס","מרובע","עגול","משולש","סימטרי",
+  "חם","קר","לח","יבש","כבד","קל","קשה","רך","גמיש","שביר",
+  // שמות פעולה
+  "לנשום","לפרוץ","לנדוד","להכיר תודה","לשגשג","לצנוח","להמריא","לרחף","לתסוס","לנבוט",
+  "להתפוצץ","לנאום","להסס","לשוטט","לצלול","לטפס","לזחול","לגלוש","לרוץ","לקפוץ",
+  "לרקוד","לשיר","לצייר","להמציא","לגלות","לבנות","להרוס","לתקן","לשבור","לחבר",
+  "לפרק","לנצח","להפסיד","לנהל","לאסוף","לפזר","לארגן","לתכנן","לבצע","להעריך",
+  "לאהוב","לשנוא","לסלוח","לבקש","להציע","לדרוש","להסכים","לסרב","לשכנע","להטעות",
+  "לחקור","לנתח","לסכם","להסביר","לתאר","לספר","להשוות","לבחור","לוותר","להחליט",
+  "לטייל","לנסוע","לעוף","לשוט","לרכוב","לצעוד","לדהור","לדשדש","לגרור","לדחוף",
+  "לדפוק","לצלצל","לשרוק","לפצפץ","לרעוש","לשקוט","לחשוב","לזכור","לשכוח","לחלום",
+  // צירופים ופתגמים
+  "ללכת שבי אחריו","להכות בברזל החם","לקפוץ לביקור","לשבת על הגדר","לזרוק אבן","להרים ידיים",
+  "לשים קץ","לפתוח דף חדש","ללכת נגד הזרם","לשחות נגד הזרם","לא לראות את היער מהעצים",
+  "להחמיץ את הרכבת","ליפול בין הכיסאות","לשים את האצבע על הכאב","להציף שאלה","לגעת בנקודה רגישה",
+  "לתת ביד פתוחה","לשמור מרחק","לשים לב","לאבד את הראש","לפתוח את הלב","לשמור על הראש",
+  "לעמוד על הרגליים","לחצות קווים","לשחק בזמן","ללחוץ על הכפתורים","לשחק קלפים","להיתקל בקיר",
+  "לקחת את השור בקרניים","לא לשים את כל הביצים בסל","לגרד היכן שמגרד","לדבר בשני צדי הפה",
+  "לחפור בור","לשרוף גשרים","לבנות גשרים","לשים דברים בפרופורציה","להשאיר דלת פתוחה","לסגור מעגל",
+  "לתפוס שני ארנבים","לירות על כולם","לא להרים יד","להתחיל מהסוף","לא לעשות מהר","לצאת מהקופסא",
+  // מדע וטכנולוגיה
+  "בינה מלאכותית","למידת מכונה","מציאות מדומה","מציאות רבודה","בלוקצ'יין","קריפטו","ביג דאטה","ענן","סייבר","אינטרנט",
+  "סמארטפון","טאבלט","מחשב נייד","שעון חכם","משקפי VR","רחפן","רובוט","הדפסת תלת מימד","לייזר","נאנו טכנולוגיה",
+  "DNA","תא גזע","שיבוט","הנדסה גנטית","ביוטכנולוגיה","פרמקולוגיה","כימותרפיה","השתלה","קרינה","אולטרסאונד",
+  // אמנות ותרבות
+  "מוזיקת ג'אז","מוזיקת רוק","היפ הופ","אופרה","סימפוניה","קונצרט","פסטיבל","תערוכה","הצגה","ספר",
+  "סרט אנימציה","סרט תיעודי","סרט פעולה","סרט אימה","קומדיה רומנטית","דרמה","תסריט","עריכת וידאו","צילום","עיצוב גרפי",
+  "פסל","ציור שמן","אקוורל","גרפיטי","אמנות רחוב","ארכיטקטורה","עיצוב פנים","אופנה","תכשיטים","קרמיקה",
+  // ספרות ושפה
+  "שיר","סונטה","חרוז","מטפורה","אלגוריה","סאטירה","פרודיה","ביוגרפיה","אוטוביוגרפיה","כרוניקה",
+  "עברית","ערבית","אנגלית","צרפתית","ספרדית","סינית","יפנית","רוסית","גרמנית","איטלקית",
+  // גוף האדם
+  "לב","ריאות","כבד","כליות","מוח","עמוד שדרה","כתף","מרפק","ברך","קרסול",
+  "שיניים","לשון","עיניים","אוזניים","אף","פה","ידיים","רגליים","אצבעות","ציפורניים",
+  // בריאות ורפואה
+  "שפעת","צינון","כאב ראש","מיגרנה","אלרגיה","סוכרת","לחץ דם","כולסטרול","דיאטה","ספורט טיפולי",
+  "חיסון","אנטיביוטיקה","כדור שינה","משכך כאבים","אינסולין","כמוסה","תרופה","מרשם","ניתוח","אשפוז",
+  // חינוך
+  "מבחן","בחינת בגרות","תיזה","מחקר","עבודת גמר","פרויקט","מצגת","נאום","וויכוח","סדנה",
+  "ספר לימוד","מחברת","עיפרון","לוח","מחשב לוח","ספרייה","כיתה","הפסקה","שיעורי בית","ציון",
+  // כלכלה ועסקים
+  "מניה","אג\"ח","קרן נאמנות","ריבית","אינפלציה","תקציב","הוצאה","הכנסה","רווח","הפסד",
+  "סטארטאפ","יזם","משקיע","הייטק","חברת בת","מיזוג","רכישה","מכרז","קנייה","מכירה",
+  // ממשל ופוליטיקה
+  "כנסת","ממשלה","קואליציה","אופוזיציה","בחירות","פריימריז","מפלגה","ח\"כ","שר","שגריר",
+  "חוקה","חוק","תקנה","צו","פסיקה","ערעור","משאל עם","חקיקה","תקנון","תקדים",
+  // דת ומסורת
+  "תפילה","בית כנסת","תורה","תלמוד","שבת","כשרות","ברית מילה","חינה","שבעה","קדיש",
+  "כריסמס","רמדאן","פסחא","דיוולי","בודהיזם","הינדואיזם","אסלאם","נצרות","יהדות","יוגה",
+  // משחקי מילים נוספים
+  "פה לאוזן","עין בעין","יד ביד","לב אחד","ראש וראשון","רגל ימין","אצבע קטנה","שיניים לבנות",
+  "כוכב זוהר","ירח מלא","שמש זורחת","עץ גדול","אבן קטנה","מים עמוקים","אש גדולה","אוויר נקי"
+];
+</script>
+
+<!-- Orientation toast -->
+<div id="orientToast">📱 סובבו את המסך לאנכי לחוויה טובה יותר</div>
+
+<!-- QR Modal -->
+<div id="qrModal" onclick="closeQR()">
+  <div id="qrBox" onclick="event.stopPropagation()">
+    <p style="font-weight:700;font-size:1rem;margin-bottom:.8rem;">📲 שתפו את המשחק</p>
+    <canvas id="qrCanvas" width="200" height="200" style="border-radius:.5rem;"></canvas>
+    <p style="font-size:.72rem;color:var(--muted);margin-top:.7rem;">שלחו את הקובץ בוואטסאפ<br>או פתחו אותו בדפדפן</p>
+    <button class="btn btn-ghost" style="margin-top:.8rem;" onclick="closeQR()">סגור</button>
+  </div>
+</div>
+
+<!-- Confirm overlay -->
+<div id="confirmOverlay" style="display:none;position:fixed;inset:0;z-index:997;background:rgba(0,0,0,.75);align-items:center;justify-content:center;">
+  <div id="confirmBox" style="background:var(--card);border:1px solid rgba(255,255,255,.12);border-radius:1.2rem;padding:1.5rem;text-align:center;max-width:280px;width:90%;">
+    <p id="confirmMsg" style="font-weight:700;font-size:1rem;margin-bottom:1rem;"></p>
+    <div class="flex gap-2">
+      <button class="btn btn-ghost" onclick="confirmCancel()">ביטול</button>
+      <button class="btn btn-primary" id="confirmOkBtn" onclick="confirmOk()">אישור</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ SETUP SCREEN ═══════════ -->
+<div id="setupScreen" class="screen active">
+  <div class="flex flex-col gap-3 max-w-sm mx-auto w-full py-2">
+    <div class="text-center pt-3 pb-1">
+      <div class="pill mb-2">🎭 משחק קבוצות</div>
+      <h1 style="font-size:2.5rem;font-weight:900;line-height:1.05;letter-spacing:-.02em;">
+        ALIAS<br><span style="color:var(--brand-light);">עברית</span>
+      </h1>
+      <p style="color:var(--muted);font-size:.83rem;margin-top:.3rem;">בחרו קבוצות והתחילו לשחק</p>
+    </div>
+
+    <div class="card">
+      <p class="text-xs font-semibold mb-2" style="color:var(--muted);text-transform:uppercase;letter-spacing:.07em;">מספר קבוצות</p>
+      <div id="teamCountTabs" class="flex gap-1" style="background:var(--card2);border-radius:.65rem;padding:.22rem;">
+        <button class="tab-btn active" data-count="2" onclick="setTeamCount(2)">2</button>
+        <button class="tab-btn" data-count="3" onclick="setTeamCount(3)">3</button>
+        <button class="tab-btn" data-count="4" onclick="setTeamCount(4)">4</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="text-xs font-semibold mb-2" style="color:var(--muted);text-transform:uppercase;letter-spacing:.07em;">שמות קבוצות</p>
+      <div id="teamInputs"></div>
+    </div>
+
+    <div class="card">
+      <label class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" id="skipPenalty"/><span class="slider"></span></label>
+        <div>
+          <p class="font-semibold text-sm">עונש על דילוג</p>
+          <p class="text-xs" style="color:var(--muted);">דילוג מפחית נקודה</p>
+        </div>
+      </label>
+    </div>
+
+    <div id="scoreboardPreview" class="card" style="display:none;">
+      <p class="text-xs font-semibold mb-2" style="color:var(--muted);text-transform:uppercase;letter-spacing:.07em;">טבלת ניקוד</p>
+      <div id="scoreboardList"></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="startGame()">▶ התחל משחק</button>
+
+    <div class="flex gap-2">
+      <button class="btn btn-ghost" style="font-size:.78rem;padding:.5rem;" onclick="resetWordHistory()">🔄 אפס מילים</button>
+      <button class="btn btn-ghost" style="font-size:.78rem;padding:.5rem;" onclick="confirmResetScores()">🗑 אפס ניקוד</button>
+      <button class="btn btn-ghost" style="font-size:.78rem;padding:.5rem;flex:0 0 auto;width:auto;" onclick="shareGame()">📲 שתף</button>
+    </div>
+
+    <div id="wordCountInfo" style="text-align:center;font-size:.72rem;color:var(--muted);"></div>
+  </div>
+</div>
+
+<!-- ═══════════ GAME SCREEN ═══════════ -->
+<div id="gameScreen" class="screen">
+  <div class="flex flex-col gap-2 max-w-sm mx-auto w-full" style="height:100dvh;padding-bottom:.5rem;">
+
+    <!-- Top bar -->
+    <div class="flex items-center justify-between pt-1">
+      <button class="btn btn-ghost" style="width:auto;padding:.35rem .7rem;font-size:.75rem;" onclick="goSetup()">← יציאה</button>
+      <div id="currentTeamChip" class="team-chip"></div>
+      <div id="turnChip" class="pill" style="font-size:.68rem;"></div>
+    </div>
+
+    <!-- Score bar -->
+    <div class="score-bar" id="gameScoreBar">
+      <div class="score-item"><div class="score-val" id="sc-correct" style="color:var(--success);">0</div><div class="score-lbl">נכון</div></div>
+      <div class="score-div"></div>
+      <div class="score-item"><div class="score-val" id="sc-skip" style="color:var(--skip);">0</div><div class="score-lbl">דילוג</div></div>
+      <div class="score-div"></div>
+      <div class="score-item"><div class="score-val" id="sc-total">0</div><div class="score-lbl">סה"כ</div></div>
+    </div>
+
+    <!-- Timer -->
+    <div id="timerCard" class="card flex flex-col items-center" style="padding:.75rem 1rem;">
+      <div id="timerTapZone"
+           style="position:relative;width:132px;height:132px;border-radius:50%;
+                  cursor:pointer;touch-action:none;flex-shrink:0;"
+           onclick="tapTimer(event)"
+           onmousedown="startLongPress(event)"
+           ontouchstart="startLongPress(event)"
+           onmouseup="cancelLongPress()"
+           ontouchend="handleTimerTouchEnd(event)"
+           onmouseleave="cancelLongPress()">
+        <canvas id="timerCanvas" width="132" height="132"
+                style="position:absolute;top:0;left:0;pointer-events:none;"></canvas>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;
+                    justify-content:center;flex-direction:column;pointer-events:none;">
+          <div id="timerNum" style="font-size:3rem;font-weight:900;line-height:1;
+               font-variant-numeric:tabular-nums;transition:color .4s;color:var(--text);">60</div>
+          <div id="timerStatus" style="font-size:.58rem;color:var(--muted);
+               letter-spacing:.05em;text-transform:uppercase;margin-top:.1rem;">הקש להפסיק</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between w-full" style="margin-top:.4rem;">
+        <p style="font-size:.6rem;color:var(--muted);">לחיצה ארוכה לאיפוס</p>
+        <button id="btnDangerTurn" class="btn-danger-turn" onclick="toggleDangerTurn()">☠ תור מסוכן</button>
+      </div>
+    </div>
+
+    <div id="timeupBanner">⏰ הזמן נגמר! החליטו ועברו לסיכום</div>
+
+    <!-- Word card -->
+    <div id="wordCard" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div id="wordText">—</div>
+      <div id="wordSub">המילה שיש להסביר</div>
+    </div>
+
+    <!-- Action buttons area -->
+    <div id="actionArea">
+      <!-- Normal mode: skip + correct -->
+      <div class="flex gap-2.5" id="normalBtns">
+        <button id="btnSkip" class="btn btn-skip" onclick="skipWord()">⏭ דלג</button>
+        <button id="btnCorrect" class="btn btn-success" onclick="correctWord()">✓ נכון</button>
+      </div>
+      <!-- Danger mode: skip + team buttons -->
+      <div id="dangerBtns" style="display:none;">
+        <div class="flex gap-2 mb-2">
+          <button id="btnSkipDanger" class="btn btn-skip" style="flex:1;" onclick="skipWord()">⏭ דלג</button>
+          <div id="btnCorrectDisabled" class="btn btn-success btn-action-disabled" style="flex:1;">✓ נכון</div>
+        </div>
+        <div id="teamCorrectBtns" class="flex gap-1.5"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ SUMMARY SCREEN ═══════════ -->
+<div id="summaryScreen" class="screen">
+  <div class="flex flex-col gap-2.5 max-w-sm mx-auto w-full" style="height:100dvh;overflow:hidden;padding-bottom:.5rem;">
+    <div class="text-center pt-2 pb-0.5">
+      <div id="sumPill" class="pill mb-1.5">🏁 סיום תור</div>
+      <h2 style="font-size:1.65rem;font-weight:900;">תוצאות התור</h2>
+      <div id="sumTeamName" style="font-size:.85rem;color:var(--muted);margin-top:.15rem;"></div>
+    </div>
+    <div id="sumStats" class="score-bar"></div>
+    <div class="card flex flex-col" style="flex:1;min-height:160px;overflow:hidden;">
+      <p class="text-xs font-semibold mb-1.5" style="color:var(--muted);text-transform:uppercase;letter-spacing:.07em;">מילות התור</p>
+      <div class="scroll-area" id="wordList" style="flex:1;min-height:0;overflow-y:auto;"></div>
+    </div>
+    <div class="card">
+      <p class="text-xs font-semibold mb-1.5" style="color:var(--muted);text-transform:uppercase;letter-spacing:.07em;">טבלת ניקוד</p>
+      <div id="summaryScoreboard"></div>
+    </div>
+    <button class="btn btn-primary" onclick="nextTurn()">הבא → תור הבא</button>
+  </div>
+</div>
+
+<!-- ═══════════ JAVASCRIPT ═══════════ -->
+<script>
+/* ── localStorage ── */
+const LS_KEY='alias_used_v6';
+function loadUsedWords(){try{const r=localStorage.getItem(LS_KEY);return r?new Set(JSON.parse(r)):new Set();}catch{return new Set();}}
+function saveUsedWords(s){try{localStorage.setItem(LS_KEY,JSON.stringify([...s]));}catch{}}
+function clearUsedWords(){try{localStorage.removeItem(LS_KEY);}catch{}}
+
+/* ── Team config ── */
+const TEAMS_CFG=[
+  {bg:'#111111',border:'#555',dot:'#DDDDDD',dotBorder:null,text:'#CCCCCC',label:'שחור',
+   btnBg:'linear-gradient(135deg,#222,#444)',btnShadow:'rgba(200,200,200,.2)'},
+  {bg:'#0D3B1A',border:'#1A6B30',dot:'#22c55e',dotBorder:null,text:'#4ADE80',label:'ירוק',
+   btnBg:'linear-gradient(135deg,#15803d,#22c55e)',btnShadow:'rgba(34,197,94,.3)'},
+  {bg:'#3B2E00',border:'#7A5C00',dot:'#FACC15',dotBorder:null,text:'#FDE047',label:'צהוב',
+   btnBg:'linear-gradient(135deg,#854d0e,#ca8a04)',btnShadow:'rgba(250,204,21,.3)'},
+  {bg:'#0C1C42',border:'#1E40AF',dot:'#1D4ED8',dotBorder:null,text:'#93C5FD',label:'כחול',
+   btnBg:'linear-gradient(135deg,#1e3a8a,#2563eb)',btnShadow:'rgba(37,99,235,.3)'},
+];
+
+/* ── State ── */
+let state={
+  teams:[],skipPenalty:false,currentTeam:0,turn:1,
+  wordPool:[],usedSession:new Set(),currentWord:'',
+  turnCorrect:0,turnSkip:0,turnWords:[],timeUp:false,
+  dangerMode:false,
+};
+
+/* ── Timer ── */
+const TIMER_TOTAL=60;
+let tmr={remaining:TIMER_TOTAL,running:false,paused:false,interval:null};
+const ARC_S=132,ARC_R=55,ARC_W=7;
+
+function drawTimerArc(pct,color){
+  const c=document.getElementById('timerCanvas');if(!c)return;
+  const x=c.getContext('2d'),cx=ARC_S/2,cy=ARC_S/2;
+  x.clearRect(0,0,ARC_S,ARC_S);
+  x.beginPath();x.arc(cx,cy,ARC_R,0,Math.PI*2);
+  x.strokeStyle='rgba(255,255,255,0.07)';x.lineWidth=ARC_W;x.stroke();
+  if(pct>0){
+    x.beginPath();x.arc(cx,cy,ARC_R,-Math.PI/2,-Math.PI/2+Math.PI*2*pct);
+    x.strokeStyle=color;x.lineWidth=ARC_W;x.lineCap='round';x.stroke();
+  }
+}
+
+let lpTimeout=null,lpFired=false,beepedAt=new Set(),lastTapWasTouch=false;
+
+/* ── Audio ── */
+let _actx=null;
+function getCtx(){if(!_actx)_actx=new(window.AudioContext||window.webkitAudioContext)();if(_actx.state==='suspended')_actx.resume();return _actx;}
+function t2({freq=440,type='sine',dur=.12,vol=.3,attack=.005,delay=0}={}){
+  const ctx=getCtx(),t=ctx.currentTime+delay;
+  const osc=ctx.createOscillator(),g=ctx.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g);g.connect(ctx.destination);osc.start(t);osc.stop(t+dur+.05);
+}
+function playClick(){t2({freq:1200,type:'square',dur:.05,vol:.15,attack:.002});}
+function playReset(){t2({freq:880,type:'sine',dur:.18,vol:.28,delay:.00});t2({freq:660,type:'sine',dur:.22,vol:.28,delay:.18});t2({freq:440,type:'sine',dur:.30,vol:.28,delay:.38});t2({freq:100,type:'sine',dur:.25,vol:.18,delay:.60});}
+function playBeep(){t2({freq:880,type:'square',dur:.09,vol:.25,attack:.002});}
+function playEndBeeps(){for(let i=0;i<4;i++)t2({freq:1100,type:'square',dur:.08,vol:.28,attack:.002,delay:i*.2});}
+function playSuccess(){t2({freq:523,type:'sine',dur:.10,vol:.28,delay:.00});t2({freq:659,type:'sine',dur:.10,vol:.28,delay:.09});t2({freq:784,type:'sine',dur:.18,vol:.28,delay:.18});}
+function playSkip(){t2({freq:320,type:'triangle',dur:.13,vol:.22,delay:.00});t2({freq:240,type:'triangle',dur:.13,vol:.22,delay:.14});}
+function playDangerOn(){t2({freq:200,type:'sawtooth',dur:.12,vol:.25,delay:.00});t2({freq:150,type:'sawtooth',dur:.18,vol:.25,delay:.12});}
+
+/* ── Team dot ── */
+function teamDot(cfg){
+  const b=cfg.dotBorder?`border:2px solid ${cfg.dotBorder};`:'';
+  return `<div style="width:.75rem;height:.75rem;border-radius:50%;flex-shrink:0;background:${cfg.dot};${b}"></div>`;
+}
+
+/* ── Setup ── */
+/* ── Team order (draggable) ── */
+// teamOrder holds indices into TEAMS_CFG in the current display order
+let teamOrder=[0,1,2,3];
+
+function setTeamCount(n){
+  document.querySelectorAll('#teamCountTabs .tab-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.count)===n));
+  renderTeamInputs(n);
+}
+function getTeamCount(){return parseInt(document.querySelector('#teamCountTabs .tab-btn.active').dataset.count);}
+
+function renderTeamInputs(n){
+  const el=document.getElementById('teamInputs');
+  el.innerHTML='';
+  // Show only first n slots from teamOrder
+  for(let slot=0;slot<n;slot++){
+    const cfgIdx=teamOrder[slot];
+    const cfg=TEAMS_CFG[cfgIdx];
+    const row=document.createElement('div');
+    row.className='team-row';
+    row.dataset.slot=slot;
+    row.draggable=true;
+    row.innerHTML=`
+      <span class="drag-handle" title="גרור לשינוי סדר">⠿</span>
+      ${teamDot(cfg)}
+      <input type="text" id="tn${slot}" placeholder="${cfg.label}" value="${cfg.label}" style="flex:1;"/>`;
+    // Desktop drag events
+    row.addEventListener('dragstart',e=>{
+      e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('text/plain',slot);
+      setTimeout(()=>row.classList.add('dragging'),0);
+    });
+    row.addEventListener('dragend',()=>row.classList.remove('dragging'));
+    row.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';row.classList.add('drag-over');});
+    row.addEventListener('dragleave',()=>row.classList.remove('drag-over'));
+    row.addEventListener('drop',e=>{
+      e.preventDefault();row.classList.remove('drag-over');
+      const fromSlot=parseInt(e.dataTransfer.getData('text/plain'));
+      const toSlot=slot;
+      if(fromSlot===toSlot)return;
+      // Swap in teamOrder
+      [teamOrder[fromSlot],teamOrder[toSlot]]=[teamOrder[toSlot],teamOrder[fromSlot]];
+      renderTeamInputs(n);
+    });
+    // Touch drag (mobile)
+    let touchDragFrom=null;
+    row.querySelector('.drag-handle').addEventListener('touchstart',e=>{
+      touchDragFrom=slot;
+      row.classList.add('dragging');
+      e.preventDefault();
+    },{passive:false});
+    row.querySelector('.drag-handle').addEventListener('touchend',e=>{
+      row.classList.remove('dragging');
+      // Find element under finger
+      const touch=e.changedTouches[0];
+      const target=document.elementFromPoint(touch.clientX,touch.clientY);
+      const targetRow=target?.closest('.team-row');
+      if(targetRow&&touchDragFrom!==null){
+        const toSlot=parseInt(targetRow.dataset.slot);
+        if(toSlot!==touchDragFrom){
+          [teamOrder[touchDragFrom],teamOrder[toSlot]]=[teamOrder[toSlot],teamOrder[touchDragFrom]];
+          renderTeamInputs(n);
+        }
+      }
+      touchDragFrom=null;
+    },{passive:false});
+    el.appendChild(row);
+  }
+}
+renderTeamInputs(2);
+
+function startGame(){
+  const n=getTeamCount();
+  // Build teams in the current drag order
+  const orderedTeams=Array.from({length:n},(_,slot)=>{
+    const cfgIdx=teamOrder[slot];
+    const name=document.getElementById(`tn${slot}`).value.trim()||TEAMS_CFG[cfgIdx].label;
+    return {name,score:0,cfg:TEAMS_CFG[cfgIdx]};
+  });
+  if(state.teams.length!==n){
+    state.teams=orderedTeams;
+    state.turn=1;
+  } else {
+    // preserve scores, update names and cfg order
+    state.teams=orderedTeams.map((t,i)=>({...t,score:state.teams[i]?.score||0}));
+  }
+  state.skipPenalty=document.getElementById('skipPenalty').checked;
+  state.usedSession=loadUsedWords();
+  const available=WORD_BANK.filter(w=>!state.usedSession.has(w));
+  if(available.length<15){clearUsedWords();state.usedSession=new Set();state.wordPool=shuffle([...WORD_BANK]);}
+  else{state.wordPool=shuffle(available);}
+  state.currentTeam=0;state.turn=state.turn||1;
+  updateWordCountInfo();beginTurn();
+}
+
+/* ── Share via Web Share API ── */
+async function shareGame(){
+  const btn=event.currentTarget;
+  // Try Web Share API with file (supported on modern mobile browsers)
+  if(navigator.share){
+    try{
+      // Fetch the current page as a blob
+      const resp=await fetch(location.href);
+      const blob=await resp.blob();
+      const file=new File([blob],'alias-game.html',{type:'text/html'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({title:'אליאס עברית',text:'בואו נשחק אליאס!',files:[file]});
+        return;
+      }
+      // Fallback: share URL only
+      await navigator.share({title:'אליאס עברית',text:'בואו נשחק אליאס!',url:location.href});
+      return;
+    }catch(e){
+      if(e.name==='AbortError')return; // user cancelled — no error
+    }
+  }
+  // No Web Share API — show instructions toast
+  const orig=btn.textContent;
+  btn.textContent='📋 העתיקו את הקישור ידנית';
+  try{await navigator.clipboard.writeText(location.href);}catch{}
+  setTimeout(()=>btn.textContent=orig,2500);
+}
+
+function goSetup(){stopTimer();showScreen('setupScreen');renderScoreboardPreview();updateWordCountInfo();}
+
+function renderScoreboardPreview(){
+  if(!state.teams.length)return;
+  document.getElementById('scoreboardPreview').style.display='block';
+  document.getElementById('scoreboardList').innerHTML=
+    state.teams.map(t=>`<div class="sboard-row">
+      <div class="flex items-center gap-2">${teamDot(t.cfg)}<span class="font-semibold text-sm">${t.name}</span></div>
+      <span class="font-bold" style="color:${t.cfg.text};">${t.score}</span></div>`).join('');
+}
+
+function updateWordCountInfo(){
+  const used=loadUsedWords().size,total=WORD_BANK.length;
+  document.getElementById('wordCountInfo').textContent=`נותרו ${total-used} מילים מתוך ${total}`;
+}
+
+/* ── Dangerous turn ── */
+function toggleDangerTurn(){
+  state.dangerMode=!state.dangerMode;
+  applyDangerMode();
+  if(state.dangerMode) playDangerOn();
+}
+
+function applyDangerMode(){
+  const btn=document.getElementById('btnDangerTurn');
+  const turnChip=document.getElementById('turnChip');
+  btn.classList.toggle('active',state.dangerMode);
+  document.getElementById('wordCard').classList.toggle('danger-glow',state.dangerMode);
+
+  if(state.dangerMode){
+    turnChip.className='pill danger';
+    turnChip.textContent=`☠ סבב ${state.turn} מסוכן`;
+    document.getElementById('normalBtns').style.display='none';
+    document.getElementById('dangerBtns').style.display='block';
+    renderTeamCorrectBtns();
+    // danger mode score bar shows per-team counts
+    updateDangerScoreBar();
+  } else {
+    turnChip.className='pill';
+    turnChip.textContent=`סבב ${state.turn}`;
+    document.getElementById('normalBtns').style.display='flex';
+    document.getElementById('dangerBtns').style.display='none';
+    updateScoreBar();
+  }
+}
+
+function renderTeamCorrectBtns(){
+  const container=document.getElementById('teamCorrectBtns');
+  container.innerHTML='';
+  state.teams.forEach((team,i)=>{
+    const btn=document.createElement('button');
+    btn.className='btn-team-correct';
+    btn.style.background=team.cfg.btnBg;
+    btn.style.color='#fff';
+    btn.style.boxShadow=`0 3px 10px ${team.cfg.btnShadow}`;
+    btn.innerHTML=`${teamDot(team.cfg)}<span>${team.name}</span>`;
+    btn.onclick=()=>dangerCorrectWord(i);
+    container.appendChild(btn);
+  });
+}
+
+function updateDangerScoreBar(){
+  // In danger mode, show each team's points earned this turn
+  const bar=document.getElementById('gameScoreBar');
+  const turnPoints=state.teams.map((_,i)=>
+    state.turnWords.filter(w=>w.result==='correct'&&w.scoringTeam===i).length
+  );
+  bar.innerHTML=state.teams.map((t,i)=>`
+    <div class="score-item">
+      <div class="score-val" style="color:${t.cfg.text};">${turnPoints[i]}</div>
+      <div class="score-lbl" style="color:${t.cfg.text};font-size:.58rem;">${t.name}</div>
+    </div>
+    ${i<state.teams.length-1?'<div class="score-div"></div>':''}`).join('');
+}
+
+/* ── Turn logic ── */
+function beginTurn(){
+  state.turnCorrect=0;state.turnSkip=0;state.turnWords=[];state.timeUp=false;beepedAt=new Set();
+  state.dangerMode=false;
+  // Restore normal buttons first so DOM elements exist for all subsequent calls
+  document.getElementById('normalBtns').style.display='flex';
+  document.getElementById('dangerBtns').style.display='none';
+  const dBtn=document.getElementById('btnDangerTurn');
+  if(dBtn){dBtn.classList.remove('active');dBtn.textContent='☠ תור מסוכן';}
+  document.getElementById('wordCard').classList.remove('danger-glow','timeup-glow');
+  document.getElementById('timeupBanner').style.display='none';
+  // Rebuild score bar so IDs sc-correct/sc-skip/sc-total always exist fresh
+  document.getElementById('gameScoreBar').innerHTML=`
+    <div class="score-item"><div class="score-val" id="sc-correct" style="color:var(--success);">0</div><div class="score-lbl">נכון</div></div>
+    <div class="score-div"></div>
+    <div class="score-item"><div class="score-val" id="sc-skip" style="color:var(--skip);">0</div><div class="score-lbl">דילוג</div></div>
+    <div class="score-div"></div>
+    <div class="score-item"><div class="score-val" id="sc-total">0</div><div class="score-lbl">סה"כ</div></div>`;
+  // Clear pulse animations safely
+  document.getElementById('btnCorrect')?.classList.remove('pulse-success');
+  document.getElementById('btnSkip')?.classList.remove('pulse-skip');
+  document.getElementById('btnSkipDanger')?.classList.remove('pulse-skip');
+  document.querySelectorAll('.btn-team-correct').forEach(b=>b.style.animation='');
+  updateTeamChip();
+  document.getElementById('turnChip').className='pill';
+  document.getElementById('turnChip').textContent=`סבב ${state.turn}`;
+  nextWord();showScreen('gameScreen');resetTimer();startTimer();
+}
+
+function nextWord(){
+  if(state.wordPool.length===0){
+    const unused=WORD_BANK.filter(w=>!state.usedSession.has(w));
+    if(unused.length<10){clearUsedWords();state.usedSession=new Set();state.wordPool=shuffle([...WORD_BANK]);}
+    else{state.wordPool=shuffle(unused);}
+  }
+  const word=state.wordPool.shift();
+  state.usedSession.add(word);saveUsedWords(state.usedSession);
+  state.currentWord=word;
+  document.getElementById('wordText').textContent=word;
+  document.getElementById('wordCard').classList.add('flash');
+  setTimeout(()=>document.getElementById('wordCard').classList.remove('flash'),220);
+}
+
+function correctWord(){
+  playSuccess();state.turnCorrect++;
+  state.turnWords.push({word:state.currentWord,result:'correct',scoringTeam:state.currentTeam});
+  updateScoreBar();
+  if(state.timeUp){showSummary();return;}
+  nextWord();
+}
+
+function dangerCorrectWord(teamIdx){
+  playSuccess();state.turnCorrect++;
+  state.turnWords.push({word:state.currentWord,result:'correct',scoringTeam:teamIdx});
+  updateDangerScoreBar();
+  if(state.timeUp){showSummary();return;}
+  nextWord();
+}
+
+function skipWord(){
+  playSkip();state.turnSkip++;
+  // In danger mode, no penalty regardless of settings
+  state.turnWords.push({word:state.currentWord,result:'skip',scoringTeam:null});
+  if(state.dangerMode) updateDangerScoreBar();
+  else updateScoreBar();
+  if(state.timeUp){showSummary();return;}
+  nextWord();
+}
+
+function updateScoreBar(){
+  const pen=state.skipPenalty?state.turnSkip:0;
+  document.getElementById('sc-correct').textContent=state.turnCorrect;
+  document.getElementById('sc-skip').textContent=state.turnSkip;
+  document.getElementById('sc-total').textContent=state.turnCorrect-pen;
+}
+
+function updateTeamChip(){
+  const t=state.teams[state.currentTeam],el=document.getElementById('currentTeamChip');
+  el.style.background=t.cfg.bg;el.style.border=`1px solid ${t.cfg.border}`;
+  el.innerHTML=`${teamDot(t.cfg)}<span style="color:${t.cfg.text};">${t.name}</span>`;
+}
+
+function setActionBtnsEnabled(on){
+  ['btnSkip','btnCorrect','btnSkipDanger'].forEach(id=>{
+    const b=document.getElementById(id);if(b)b.classList.toggle('btn-action-disabled',!on);
+  });
+  document.querySelectorAll('.btn-team-correct').forEach(b=>b.classList.toggle('btn-action-disabled',!on));
+}
+
+/* ── Timer ── */
+function resetTimer(){
+  clearInterval(tmr.interval);tmr.remaining=TIMER_TOTAL;tmr.running=false;tmr.paused=false;
+  document.getElementById('timerStatus').textContent='הקש להתחיל';
+  updateTimerUI();
+}
+function startTimer(){
+  if(tmr.running)return;
+  tmr.running=true;tmr.paused=false;
+  document.getElementById('timerStatus').textContent='הקש להפסיק';
+  tmr.interval=setInterval(tick,1000);
+}
+function pauseTimer(){
+  if(!tmr.running)return;
+  clearInterval(tmr.interval);tmr.running=false;tmr.paused=true;
+  document.getElementById('timerStatus').textContent='▶ הקש להמשיך';
+}
+function resumeTimer(){if(tmr.running||!tmr.paused)return;tmr.paused=false;startTimer();}
+function stopTimer(){clearInterval(tmr.interval);tmr.running=false;tmr.paused=false;}
+
+function tick(){
+  tmr.remaining--;
+  if(tmr.remaining>0&&tmr.remaining<=5&&!beepedAt.has(tmr.remaining)){beepedAt.add(tmr.remaining);playBeep();}
+  if(tmr.remaining<=0){tmr.remaining=0;stopTimer();onTimeUp();return;}
+  updateTimerUI();
+}
+function onTimeUp(){
+  updateTimerUI();playEndBeeps();state.timeUp=true;
+  document.getElementById('timerCard').classList.add('shake');
+  setTimeout(()=>document.getElementById('timerCard').classList.remove('shake'),460);
+  document.getElementById('timerStatus').textContent='⏰ זמן נגמר';
+  document.getElementById('wordCard').classList.add('timeup-glow');
+  document.getElementById('timeupBanner').style.display='block';
+  // Pulse the relevant buttons
+  if(state.dangerMode){
+    document.getElementById('btnSkipDanger').classList.add('pulse-skip');
+    document.querySelectorAll('.btn-team-correct').forEach(b=>b.style.animation='pulse-glow 1.2s ease infinite');
+  } else {
+    document.getElementById('btnCorrect').classList.add('pulse-success');
+    document.getElementById('btnSkip').classList.add('pulse-skip');
+  }
+  setActionBtnsEnabled(true);
+}
+function updateTimerUI(){
+  const t=tmr.remaining,el=document.getElementById('timerNum');
+  el.textContent=t;
+  el.style.color=t===0?'var(--muted)':t<=10?'var(--danger)':'var(--text)';
+  const arcColor=t===0?'rgba(255,255,255,0.15)':t<=10?'#ef4444':'#7B93FF';
+  drawTimerArc(t/TIMER_TOTAL,arcColor);
+}
+function tapTimer(e){
+  if(e&&e.type==='click'&&lastTapWasTouch){lastTapWasTouch=false;return;}
+  if(lpFired){lpFired=false;return;}
+  if(state.timeUp)return;
+  playClick();
+  if(tmr.running)pauseTimer();
+  else if(tmr.paused)resumeTimer();
+  else startTimer();
+}
+function handleTimerTouchEnd(e){
+  cancelLongPress();
+  if(lpFired){lpFired=false;return;}
+  lastTapWasTouch=true;tapTimer(e);setTimeout(()=>{lastTapWasTouch=false;},400);
+}
+function startLongPress(e){
+  lpFired=false;
+  lpTimeout=setTimeout(()=>{
+    lpFired=true;stopTimer();state.timeUp=false;playReset();
+    document.getElementById('timeupBanner').style.display='none';
+    document.getElementById('wordCard').classList.remove('timeup-glow');
+    document.getElementById('btnCorrect')?.classList.remove('pulse-success');
+    document.getElementById('btnSkip')?.classList.remove('pulse-skip');
+    document.getElementById('btnSkipDanger')?.classList.remove('pulse-skip');
+    document.querySelectorAll('.btn-team-correct').forEach(b=>b.style.animation='');
+    resetTimer();
+  },700);
+}
+function cancelLongPress(){clearTimeout(lpTimeout);}
+
+/* ── Summary ── */
+function showSummary(){
+  // Apply scores: danger mode — per team; normal mode — current team
+  if(state.dangerMode){
+    // Each correct word adds to the scoring team; no skip penalty in danger mode
+    state.teams.forEach((_,i)=>{
+      const pts=state.turnWords.filter(w=>w.result==='correct'&&w.scoringTeam===i).length;
+      state.teams[i].score+=pts;
+    });
+  } else {
+    const pen=state.skipPenalty?state.turnSkip:0;
+    state.teams[state.currentTeam].score+=(state.turnCorrect-pen);
+  }
+
+  const t=state.teams[state.currentTeam];
+  const isDanger=state.dangerMode;
+  document.getElementById('sumPill').className=`pill mb-1.5 ${isDanger?'danger':''}`;
+  document.getElementById('sumPill').textContent=isDanger?'☠ תור מסוכן':'🏁 סיום תור';
+  document.getElementById('sumTeamName').textContent=`תור של ${t.name}`;
+
+  // Stats bar
+  if(isDanger){
+    const bar=document.getElementById('sumStats');
+    bar.innerHTML=state.teams.map((team,i)=>{
+      const pts=state.turnWords.filter(w=>w.result==='correct'&&w.scoringTeam===i).length;
+      return `<div class="score-item">
+        <div class="score-val" style="color:${team.cfg.text};">${pts}</div>
+        <div class="score-lbl" style="color:${team.cfg.text};font-size:.58rem;">${team.name}</div>
+      </div>${i<state.teams.length-1?'<div class="score-div"></div>':''}`;
+    }).join('');
+  } else {
+    const pen=state.skipPenalty?state.turnSkip:0,earned=state.turnCorrect-pen;
+    document.getElementById('sumStats').innerHTML=`
+      <div class="score-item"><div class="score-val" style="color:var(--success);">${state.turnCorrect}</div><div class="score-lbl">נכון</div></div>
+      <div class="score-div"></div>
+      <div class="score-item"><div class="score-val" style="color:var(--skip);">${state.turnSkip}</div><div class="score-lbl">דילוג</div></div>
+      <div class="score-div"></div>
+      <div class="score-item"><div class="score-val">${earned}</div><div class="score-lbl">נקודות</div></div>`;
+  }
+
+  // Word list — correct words show team color dot in danger mode
+  document.getElementById('wordList').innerHTML=
+    state.turnWords.length
+      ? state.turnWords.map(w=>{
+          const isDangerCorrect=isDanger&&w.result==='correct'&&w.scoringTeam!=null;
+          const scoringCfg=isDangerCorrect?state.teams[w.scoringTeam].cfg:null;
+          const badge=isDangerCorrect
+            ? `<div style="width:.65rem;height:.65rem;border-radius:50%;background:${scoringCfg.dot};flex-shrink:0;"></div>`
+            : '';
+          const icon=w.result==='correct'?`<div style="display:flex;align-items:center;gap:.3rem;">${badge}<span>✓</span></div>`:'<span>⏭</span>';
+          return `<div class="word-result ${w.result}"><span>${w.word}</span>${icon}</div>`;
+        }).join('')
+      : '<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:.5rem 0;">אין מילים בתור זה</p>';
+
+  // Scoreboard
+  const sorted=[...state.teams].map((tt,i)=>({...tt,idx:i})).sort((a,b)=>b.score-a.score);
+  document.getElementById('summaryScoreboard').innerHTML=
+    sorted.map((tt,rank)=>`<div class="sboard-row">
+      <div class="flex items-center gap-2">
+        <span style="color:var(--muted);font-size:.75rem;width:1.1rem;">${rank+1}.</span>
+        ${teamDot(tt.cfg)}<span class="font-semibold text-sm">${tt.name}</span>
+      </div>
+      <span class="font-bold" style="color:${tt.cfg.text};">${tt.score}</span></div>`).join('');
+
+  showScreen('summaryScreen');
+}
+
+function nextTurn(){
+  state.currentTeam=(state.currentTeam+1)%state.teams.length;
+  if(state.currentTeam===0)state.turn++;
+  beginTurn();
+}
+
+/* ── Utils ── */
+function resetWordHistory(){
+  clearUsedWords();state.usedSession=new Set();
+  const btn=event.target,orig=btn.textContent;
+  btn.textContent='✓ אופסה';setTimeout(()=>btn.textContent=orig,1800);
+  updateWordCountInfo();
+}
+
+let _confirmCallback=null;
+function showConfirm(msg,cb){
+  document.getElementById('confirmMsg').textContent=msg;
+  _confirmCallback=cb;
+  document.getElementById('confirmOverlay').style.display='flex';
+}
+function confirmOk(){document.getElementById('confirmOverlay').style.display='none';if(_confirmCallback)_confirmCallback();}
+function confirmCancel(){document.getElementById('confirmOverlay').style.display='none';}
+
+function confirmResetScores(){
+  showConfirm('לאפס את כל הניקוד לכל הקבוצות?',()=>{
+    state.teams.forEach(t=>t.score=0);
+    state.turn=1;state.currentTeam=0;
+    renderScoreboardPreview();
+    const btn=document.querySelector('[onclick="confirmResetScores()"]');
+    if(btn){const o=btn.textContent;btn.textContent='✓ אופס';setTimeout(()=>btn.textContent=o,1800);}
+  });
+}
+
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+/* ── Orientation ── */
+function checkOrientation(){
+  const isL=window.innerWidth>window.innerHeight;
+  const toast=document.getElementById('orientToast');
+  toast.classList.toggle('show',isL);
+  if(isL)setTimeout(()=>toast.classList.remove('show'),3500);
+}
+window.addEventListener('resize',checkOrientation);
+window.addEventListener('orientationchange',()=>setTimeout(checkOrientation,300));
+checkOrientation();
+
+/* ── QR / Share ── */
+function openQR(){document.getElementById('qrModal').classList.add('show');drawShareCanvas();}
+function closeQR(){document.getElementById('qrModal').classList.remove('show');}
+function drawShareCanvas(){
+  const c=document.getElementById('qrCanvas'),ctx=c.getContext('2d'),s=200;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,s,s);
+  ctx.fillStyle='#0A0D14';
+  const dc=(x,y)=>{ctx.fillRect(x,y,40,40);ctx.fillStyle='#fff';ctx.fillRect(x+6,y+6,28,28);ctx.fillStyle='#0A0D14';ctx.fillRect(x+12,y+12,16,16);ctx.fillStyle='#0A0D14';};
+  dc(10,10);dc(150,10);dc(10,150);
+  [[80,80],[80,96],[80,112],[96,80],[96,112],[112,80],[112,96],[112,112],
+   [64,96],[128,96],[80,64],[96,64],[112,64],[64,112],[128,112]].forEach(([x,y])=>ctx.fillRect(x,y,12,12));
+  ctx.fillStyle='#4B6BFF';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('ALIAS עברית',100,192);
+}
+
+/* ── Init ── */
+updateWordCountInfo();
+</script>
+</body>
+</html>
